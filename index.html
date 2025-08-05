@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Agency Bill Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .print-area { background: white; }
+        @media print {
+            body * { visibility: hidden; }
+            .print-area, .print-area * { visibility: visible; }
+            .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-indigo-800 mb-2">🌍 TRAVEL THE CITIES</h1>
+            <p class="text-gray-600 text-lg font-medium">"Creating Bills as Beautiful as Your Destinations"</p>
+            <p class="text-gray-500 text-sm mt-1">Professional Travel Agency Billing Made Simple</p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Input Form -->
+            <div class="bg-white rounded-xl shadow-lg p-6 no-print">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6">📝 Bill Details</h2>
+                
+                <!-- Agency Details -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">Agency Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="agencyName" placeholder="Agency Name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="text" id="agencyPhone" placeholder="Phone Number" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="email" id="agencyEmail" placeholder="Email Address" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    </div>
+                    <textarea id="agencyAddress" placeholder="Agency Address" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent mt-4" rows="2"></textarea>
+                </div>
+
+                <!-- Customer Details -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">Customer Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="customerName" placeholder="Customer Name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="text" id="customerPhone" placeholder="Phone Number" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="email" id="customerEmail" placeholder="Email Address" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    </div>
+                    <textarea id="customerAddress" placeholder="Customer Address" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent mt-4" rows="2"></textarea>
+                </div>
+
+                <!-- Tour Package Details -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">Tour Package Details</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="packageName" placeholder="Package Name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="text" id="destination" placeholder="Destination" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="date" id="startDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="date" id="endDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="number" id="duration" placeholder="Duration (Days)" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="number" id="passengers" placeholder="Number of Passengers" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <!-- Services -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">Services & Pricing</h3>
+                    <div id="servicesContainer">
+                        <div class="service-item grid grid-cols-12 gap-2 mb-3">
+                            <input type="text" placeholder="Service Description" class="col-span-6 p-2 border border-gray-300 rounded-lg service-desc">
+                            <input type="number" placeholder="Qty" class="col-span-2 p-2 border border-gray-300 rounded-lg service-qty" value="1">
+                            <input type="number" placeholder="Rate" class="col-span-3 p-2 border border-gray-300 rounded-lg service-rate">
+                            <button type="button" onclick="removeService(this)" class="col-span-1 bg-red-500 text-white rounded-lg hover:bg-red-600">×</button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addService()" class="bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600 transition-colors">+ Add Service</button>
+                </div>
+
+                <!-- Payment Settings -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">Payment Details</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="number" id="discount" placeholder="Discount Amount" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <input type="number" id="advance" placeholder="Advance Paid" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="generateBill()" class="flex-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-indigo-600 hover:to-purple-700 transition-all transform hover:scale-105">
+                        🧾 Generate Bill
+                    </button>
+                    <div class="relative">
+                        <button onclick="toggleDownloadMenu()" class="bg-green-500 text-white py-3 px-6 rounded-lg font-semibold hover:bg-green-600 transition-colors flex items-center gap-2">
+                            📥 Download
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="downloadMenu" class="hidden absolute top-full right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[160px]">
+                            <button onclick="printBill()" class="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                🖨️ Print
+                            </button>
+                            <button onclick="downloadPDF()" class="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                📄 Download PDF
+                            </button>
+                            <button onclick="downloadImage()" class="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
+                                🖼️ Download Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bill Preview -->
+            <div class="print-area">
+                <div id="billPreview" class="bg-white rounded-xl shadow-lg p-8 min-h-[600px]">
+                    <div class="text-center text-gray-500 py-20">
+                        <div class="text-6xl mb-4">📄</div>
+                        <p class="text-xl">Your bill will appear here</p>
+                        <p class="text-sm mt-2">Fill in the details and click "Generate Bill"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let billNumber = Math.floor(Math.random() * 10000) + 1000;
+
+        function addService() {
+            const container = document.getElementById('servicesContainer');
+            const serviceItem = document.createElement('div');
+            serviceItem.className = 'service-item grid grid-cols-12 gap-2 mb-3';
+            serviceItem.innerHTML = `
+                <input type="text" placeholder="Service Description" class="col-span-6 p-2 border border-gray-300 rounded-lg service-desc">
+                <input type="number" placeholder="Qty" class="col-span-2 p-2 border border-gray-300 rounded-lg service-qty" value="1">
+                <input type="number" placeholder="Rate" class="col-span-3 p-2 border border-gray-300 rounded-lg service-rate">
+                <button type="button" onclick="removeService(this)" class="col-span-1 bg-red-500 text-white rounded-lg hover:bg-red-600">×</button>
+            `;
+            container.appendChild(serviceItem);
+        }
+
+        function removeService(button) {
+            button.parentElement.remove();
+        }
+
+        function generateBill() {
+            const agencyName = document.getElementById('agencyName').value || 'Travel Agency';
+            const agencyPhone = document.getElementById('agencyPhone').value;
+            const agencyEmail = document.getElementById('agencyEmail').value;
+            const agencyAddress = document.getElementById('agencyAddress').value;
+
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const customerPhone = document.getElementById('customerPhone').value;
+            const customerEmail = document.getElementById('customerEmail').value;
+            const customerAddress = document.getElementById('customerAddress').value;
+
+            const packageName = document.getElementById('packageName').value || 'Tour Package';
+            const destination = document.getElementById('destination').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const duration = document.getElementById('duration').value;
+            const passengers = document.getElementById('passengers').value;
+
+            const discount = parseFloat(document.getElementById('discount').value) || 0;
+            const advance = parseFloat(document.getElementById('advance').value) || 0;
+
+            // Collect services
+            const services = [];
+            const serviceItems = document.querySelectorAll('.service-item');
+            let subtotal = 0;
+
+            serviceItems.forEach(item => {
+                const desc = item.querySelector('.service-desc').value;
+                const qty = parseFloat(item.querySelector('.service-qty').value) || 1;
+                const rate = parseFloat(item.querySelector('.service-rate').value) || 0;
+                const amount = qty * rate;
+                
+                if (desc && rate > 0) {
+                    services.push({ desc, qty, rate, amount });
+                    subtotal += amount;
+                }
+            });
+
+            const discountAmount = discount;
+            const totalAmount = subtotal - discountAmount;
+            const balanceAmount = totalAmount - advance;
+
+            const currentDate = new Date().toLocaleDateString('en-IN');
+
+            let servicesHTML = '';
+            services.forEach((service, index) => {
+                servicesHTML += `
+                    <tr class="border-b border-gray-200">
+                        <td class="py-3 px-4 text-center">${index + 1}</td>
+                        <td class="py-3 px-4">${service.desc}</td>
+                        <td class="py-3 px-4 text-center">${service.qty}</td>
+                        <td class="py-3 px-4 text-right">₹${service.rate.toLocaleString('en-IN')}</td>
+                        <td class="py-3 px-4 text-right font-semibold">₹${service.amount.toLocaleString('en-IN')}</td>
+                    </tr>
+                `;
+            });
+
+            const billHTML = `
+                <div class="border-2 border-gray-300 p-6">
+                    <!-- Header -->
+                    <div class="text-center border-b-2 border-gray-300 pb-4 mb-6">
+                        <h1 class="text-3xl font-bold text-indigo-800">${agencyName}</h1>
+                        ${agencyAddress ? `<p class="text-gray-600 mt-1">${agencyAddress}</p>` : ''}
+                        <div class="flex justify-center gap-6 mt-2 text-sm text-gray-600">
+                            ${agencyPhone ? `<span>📞 ${agencyPhone}</span>` : ''}
+                            ${agencyEmail ? `<span>✉️ ${agencyEmail}</span>` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Bill Info -->
+                    <div class="grid grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Bill To:</h3>
+                            <div class="text-sm text-gray-600">
+                                <p class="font-medium text-gray-800">${customerName}</p>
+                                ${customerAddress ? `<p>${customerAddress}</p>` : ''}
+                                ${customerPhone ? `<p>📞 ${customerPhone}</p>` : ''}
+                                ${customerEmail ? `<p>✉️ ${customerEmail}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-gray-600">
+                                <p><span class="font-medium">Bill No:</span> TB-${billNumber}</p>
+                                <p><span class="font-medium">Date:</span> ${currentDate}</p>
+                                ${packageName ? `<p><span class="font-medium">Package:</span> ${packageName}</p>` : ''}
+                                ${destination ? `<p><span class="font-medium">Destination:</span> ${destination}</p>` : ''}
+                                ${startDate ? `<p><span class="font-medium">Travel Date:</span> ${new Date(startDate).toLocaleDateString('en-IN')} ${endDate ? `to ${new Date(endDate).toLocaleDateString('en-IN')}` : ''}</p>` : ''}
+                                ${duration ? `<p><span class="font-medium">Duration:</span> ${duration} days</p>` : ''}
+                                ${passengers ? `<p><span class="font-medium">Passengers:</span> ${passengers}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Services Table -->
+                    <table class="w-full mb-6">
+                        <thead>
+                            <tr class="bg-indigo-50 border-b-2 border-indigo-200">
+                                <th class="py-3 px-4 text-left">S.No</th>
+                                <th class="py-3 px-4 text-left">Description</th>
+                                <th class="py-3 px-4 text-center">Qty</th>
+                                <th class="py-3 px-4 text-right">Rate</th>
+                                <th class="py-3 px-4 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${servicesHTML}
+                        </tbody>
+                    </table>
+
+                    <!-- Payment Summary -->
+                    <div class="flex justify-end">
+                        <div class="w-96">
+                            <div class="border-2 border-gray-300 rounded-lg overflow-hidden">
+                                <!-- Calculation Section -->
+                                <div class="bg-gray-50 p-4 border-b border-gray-300">
+                                    <h4 class="font-semibold text-gray-800 mb-3">Bill Summary</h4>
+                                    <div class="flex justify-between py-2">
+                                        <span>Subtotal:</span>
+                                        <span>₹${subtotal.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    ${discountAmount > 0 ? `
+                                    <div class="flex justify-between py-2 text-green-600">
+                                        <span>Discount:</span>
+                                        <span>-₹${discountAmount.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    ` : ''}
+                                    <div class="flex justify-between py-2 border-t-2 border-gray-400 font-bold text-lg text-indigo-800">
+                                        <span>Total Amount:</span>
+                                        <span>₹${totalAmount.toLocaleString('en-IN')}</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Payment Section -->
+                                <div class="bg-blue-50 p-4">
+                                    <h4 class="font-semibold text-gray-800 mb-3">Payment Details</h4>
+                                    <div class="flex justify-between py-2 text-blue-700 font-medium">
+                                        <span>Advance Payment:</span>
+                                        <span>₹${advance.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <div class="flex justify-between py-2 border-t-2 border-red-300 font-bold text-lg ${balanceAmount > 0 ? 'text-red-600' : 'text-green-600'}">
+                                        <span>Balance ${balanceAmount > 0 ? 'Due' : 'Paid'}:</span>
+                                        <span>₹${Math.abs(balanceAmount).toLocaleString('en-IN')}</span>
+                                    </div>
+                                    ${balanceAmount <= 0 ? `
+                                    <div class="mt-2 text-center">
+                                        <span class="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                                            ✓ FULLY PAID
+                                        </span>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="mt-8 pt-4 border-t border-gray-300 text-center text-sm text-gray-600">
+                        <p class="font-medium">Thank you for choosing ${agencyName}!</p>
+                        <p>Have a wonderful journey! 🌟</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('billPreview').innerHTML = billHTML;
+            billNumber++;
+        }
+
+        function printBill() {
+            window.print();
+        }
+
+        function toggleDownloadMenu() {
+            const menu = document.getElementById('downloadMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('downloadMenu');
+            const button = event.target.closest('button[onclick="toggleDownloadMenu()"]');
+            if (!button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        async function downloadPDF() {
+            const billElement = document.getElementById('billPreview');
+            const { jsPDF } = window.jspdf;
+            
+            try {
+                const canvas = await html2canvas(billElement, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 210;
+                const pageHeight = 295;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                const billNumber = document.querySelector('#billPreview').innerHTML.match(/TB-(\d+)/)?.[1] || 'bill';
+                pdf.save(`Travel_Bill_${billNumber}.pdf`);
+                
+                document.getElementById('downloadMenu').classList.add('hidden');
+            } catch (error) {
+                alert('Error generating PDF. Please try again.');
+                console.error('PDF generation error:', error);
+            }
+        }
+
+        async function downloadImage() {
+            const billElement = document.getElementById('billPreview');
+            
+            try {
+                const canvas = await html2canvas(billElement, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                const link = document.createElement('a');
+                const billNumber = document.querySelector('#billPreview').innerHTML.match(/TB-(\d+)/)?.[1] || 'bill';
+                link.download = `Travel_Bill_${billNumber}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                document.getElementById('downloadMenu').classList.add('hidden');
+            } catch (error) {
+                alert('Error generating image. Please try again.');
+                console.error('Image generation error:', error);
+            }
+        }
+
+        // Auto-generate sample bill on page load
+        window.onload = function() {
+            // Fill sample data
+            document.getElementById('agencyName').value = 'Travel The Cities';
+            document.getElementById('agencyPhone').value = '+91 7715887836, +91 7304095583';
+            document.getElementById('agencyEmail').value = 'travelthecities1@gmail.com';
+            document.getElementById('agencyAddress').value = 'Shree Saibha, Sec-36 Kamothe, Navi Mumbai, Maharashtra';
+            
+            document.getElementById('customerName').value = 'Rajesh Kumar';
+            document.getElementById('customerPhone').value = '+91 87654 32109';
+            document.getElementById('customerEmail').value = 'rajesh.kumar@email.com';
+            document.getElementById('customerAddress').value = '456 Customer Lane, Delhi - 110001';
+            
+            document.getElementById('packageName').value = 'Golden Triangle Tour';
+            document.getElementById('destination').value = 'Delhi - Agra - Jaipur';
+            document.getElementById('startDate').value = '2024-02-15';
+            document.getElementById('endDate').value = '2024-02-20';
+            document.getElementById('duration').value = '6';
+            document.getElementById('passengers').value = '4';
+            
+            // Fill sample services
+            const firstService = document.querySelector('.service-desc');
+            const firstQty = document.querySelector('.service-qty');
+            const firstRate = document.querySelector('.service-rate');
+            
+            firstService.value = 'Hotel Accommodation (5 nights)';
+            firstQty.value = '4';
+            firstRate.value = '3000';
+            
+            // Add more services
+            addService();
+            const services = document.querySelectorAll('.service-item');
+            services[1].querySelector('.service-desc').value = 'Transportation (AC Vehicle)';
+            services[1].querySelector('.service-qty').value = '1';
+            services[1].querySelector('.service-rate').value = '8000';
+            
+            addService();
+            services[2].querySelector('.service-desc').value = 'Tour Guide Services';
+            services[2].querySelector('.service-qty').value = '6';
+            services[2].querySelector('.service-rate').value = '500';
+            
+            document.getElementById('advance').value = '5000';
+            
+            generateBill();
+        };
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96a7fb2fb4d2472b',t:'MTc1NDQxNDU5NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
